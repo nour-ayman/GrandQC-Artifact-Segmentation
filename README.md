@@ -128,3 +128,10 @@ If you're training on Google Colab with a T4 GPU:
 !git checkout <your-branch-name>
 !pip install -r requirements.txt
 ```
+---
+
+### Not Comfortable with Git? (Alternative Submission)
+
+If you're having trouble with Git or GitHub, no worries at all! Just send your finished files (or notebooks) to our **WhatsApp group** and tag **Wezza**, and I'll handle reviewing and integrating your work into the repo for you.
+
+> **Quick tip:** Please name your files to match the folder structure above (e.g., `dataset.py`, `unet.py`, `01_eda.ipynb`) so everything plugs in smoothly.
