@@ -29,7 +29,9 @@ GrandQC-Artifact-Segmentation/
 │   └── evaluate.py          # Member 5: Per-class IoU, Dice Score, Confusion Matrix
 ├── app/
 │   └── demo.py              # Member 5: Gradio / Streamlit Demo
-├── requirements.txt
+├── pyproject.toml           # Project metadata & dependencies (managed by uv)
+├── uv.lock                  # Exact locked dependency versions (do NOT delete)
+├── .python-version          # Pinned Python version for uv
 ├── .gitignore
 └── README.md
 ```
@@ -63,7 +65,7 @@ To make sure everyone's code plugs together smoothly:
 ## Where to Run Your Code (Colab vs. VS Code)
 
 - **VS Code (Local):** Great for writing/editing Python scripts, EDA, testing data loaders, evaluation scripts, building the demo, and doing Git operations.
-- **Google Colab (T4 GPU):** Recommended whenever you need to train or fine-tune models (U-Net, DeepLabV3+, SegFormer) or run heavy inference. You can clone this repo directly inside a Colab cell, switch to your branch, run training, and save checkpoints to Google Drive.
+- **Google Colab (T4 GPU):** Recommended whenever you need to train or fine-tune models (U-Net, DeepLabV3+, SegFormer) or run heavy inference. You can clone this repo directly inside a Colab cell, switch to your branch, install dependencies with `uv`, and save checkpoints to Google Drive.
 
 ---
 
@@ -71,20 +73,39 @@ To make sure everyone's code plugs together smoothly:
 
 > **Important Rule:** Do **NOT** push directly to `main`. Always work on your own branch.
 
-### 1. Clone the Repository
+This project uses **[uv](https://docs.astral.sh/uv/)** for fast Python environment and dependency management (no `requirements.txt` or manual `venv` needed).
+
+### 1. Install `uv` (One-Time Setup)
+
+**Windows (PowerShell):**
+```powershell
+powershell -ExecutionPolicy ByPass -c "irm [https://astral.sh/uv/install.ps1](https://astral.sh/uv/install.ps1) | iex"
+```
+
+**macOS / Linux:**
+```bash
+curl -LsSf [https://astral.sh/uv/install.sh](https://astral.sh/uv/install.sh) | sh
+```
+
+### 2. Clone the Repository
 
 ```bash
-git clone [https://github.com/](https://github.com/)nour-ayman/GrandQC-Artifact-Segmentation.git
+git clone https://github.com/nour-ayman/GrandQC-Artifact-Segmentation.git
 cd GrandQC-Artifact-Segmentation
 ```
 
-### 2. Install Dependencies
+### 3. Sync Dependencies
+
+`uv` automatically creates the `.venv` folder and installs everything locked in `uv.lock`:
 
 ```bash
-pip install -r requirements.txt
+uv sync
 ```
 
-### 3. Create & Switch to Your Branch
+- **Adding a new library:** Use `uv add <package-name>` (automatically updates `pyproject.toml` and `uv.lock`).
+- **Running scripts:** Use `uv run <command>` (e.g., `uv run python src/train.py` or `uv run streamlit run app/demo.py`).
+
+### 4. Create & Switch to Your Branch
 
 Replace `<your-branch-name>` with your assigned branch from the table above (e.g., `feature/data-eda`):
 
@@ -94,13 +115,14 @@ git checkout -b <your-branch-name>
 
 *(If you already created your branch before, just run `git checkout <your-branch-name>`.)*
 
-### 4. Stay Updated Before You Start Working
+### 5. Stay Updated Before You Start Working
 
 ```bash
 git pull origin main
+uv sync
 ```
 
-### 5. Do Your Work, Commit & Push
+### 6. Do Your Work, Commit & Push
 
 ```bash
 git add .
@@ -108,7 +130,7 @@ git commit -m "Short clear description of what you did"
 git push -u origin <your-branch-name>
 ```
 
-### 6. Review & Merge into `main`
+### 7. Review & Merge into `main`
 
 Once you push your work:
 
@@ -118,20 +140,22 @@ Once you push your work:
 
 ---
 
-## Quick Colab Setup Snippet
-
-If you're training on Google Colab with a T4 GPU:
-
-```python
-!git clone [https://github.com/](https://github.com/)nour-ayman/GrandQC-Artifact-Segmentation.git
-%cd GrandQC-Artifact-Segmentation
-!git checkout <your-branch-name>
-!pip install -r requirements.txt
-```
----
-
 ### Not Comfortable with Git? (Alternative Submission)
 
 If you're having trouble with Git or GitHub, no worries at all! Just send your finished files (or notebooks) to our **WhatsApp group** and tag **Wezza**, and I'll handle reviewing and integrating your work into the repo for you.
 
 > **Quick tip:** Please name your files to match the folder structure above (e.g., `dataset.py`, `unet.py`, `01_eda.ipynb`) so everything plugs in smoothly.
+
+---
+
+## Quick Colab Setup Snippet
+
+If you're training on Google Colab with a T4 GPU:
+
+```python
+!git clone https://github.com/nour-ayman/GrandQC-Artifact-Segmentation.git
+%cd GrandQC-Artifact-Segmentation
+!git checkout <your-branch-name>
+!pip install -q uv
+!uv pip install --system .
+```
