@@ -74,7 +74,7 @@ To make sure everyone's code plugs together smoothly:
 ### 1. Clone the Repository
 
 ```bash
-git clone [https://github.com/](https://github.com/)<USERNAME>/GrandQC-Artifact-Segmentation.git
+git clone [https://github.com/](https://github.com/)nour-ayman/GrandQC-Artifact-Segmentation.git
 cd GrandQC-Artifact-Segmentation
 ```
 
