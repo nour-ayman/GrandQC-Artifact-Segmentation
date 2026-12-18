@@ -1,0 +1,39 @@
+# Shared config - used by EVERYONE. Do not change class IDs / image size without telling the team.
+
+data:
+  root: data                 # raw GrandQC images/masks (gitignored)
+  splits_dir: data/splits    # train.csv, val.csv, test.csv (fixed, made by Member 1)
+  image_size: 512            # GrandQC patches are 512x512
+  num_workers: 2
+  mask_offset: 0             # set to 1 if the raw masks hold 1..7 instead of 0..6 (check: python src/train.py --check-masks)
+
+# GrandQC artifact segmentation classes (7).
+# NOTE: confirm the exact order with Member 1's dataset.py / EDA, then keep it fixed.
+num_classes: 7
+class_names:
+  - Normal Tissue
+  - Fold
+  - Darkspot & Foreign Object
+  - Pen Marking
+  - Edge & Air Bubble
+  - Out of Focus
+  - Background
+ignore_index: 255            # pixels with this label are ignored in loss / metrics
+
+train:
+  model: unet                # unet | deeplab | segformer
+  epochs: 30
+  batch_size: 8
+  lr: 0.0003
+  weight_decay: 0.0001
+  loss: ce                   # ce (default). Member 3 can add dice / focal in losses.py
+  use_amp: true              # mixed precision (faster on Colab T4)
+  seed: 42
+  early_stop_patience: 8     # stop if val mIoU doesn't improve for N epochs (0 = off)
+  save_dir: checkpoints      # on Colab use Drive: --save-dir /content/drive/MyDrive/GrandQC/checkpoints
+  log_every: 20              # print every N batches
+
+model:
+  unet:
+    base_channels: 32        # 64 = classic U-Net (needs more VRAM)
+    bilinear: true
