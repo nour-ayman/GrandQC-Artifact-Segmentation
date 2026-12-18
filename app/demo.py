@@ -6,6 +6,7 @@ from pathlib import Path
 
 import numpy as np
 import streamlit as st
+import torch
 from PIL import Image
 
 # Benzawed el root folder fe sys.path aashan ne2dar ne3mel import men src.evaluate
@@ -13,7 +14,14 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
-from src.evaluate import DEFAULT_CLASS_COLORS, DEFAULT_CLASS_NAMES, mask_to_color
+from src.evaluate import (
+    ARTIFACT_CLASS_IDS,
+    DEFAULT_CLASS_COLORS,
+    DEFAULT_CLASS_NAMES,
+    load_model_from_checkpoint,
+    mask_to_color,
+    predict_mask,
+)
 
 
 # E3dadat el page
@@ -452,21 +460,20 @@ st.markdown(PIXEL_CSS, unsafe_allow_html=True)
 
 def generate_dummy_mask(image_np: np.ndarray, model_name: str) -> np.ndarray:
     """
-    Dummy prediction mo2aqata le7ad ma el team yeba3at el real model checkpoints (.pth).
-    Bte3mel shwayet manateq (blobs) shaklha manteqy hasab el model elly etekhtar.
+    Dummy prediction mo2aqata le7ad ma yeb2a fe checkpoint 7a2i fe checkpoints/.
+    El patch kollaha Normal Tissue (0), w fo2aha 3-5 blobs men el artifact classes bas (1..5).
     """
     h, w = image_np.shape[:2]
     seed_map = {"U-Net": 1, "DeepLabV3+": 2, "SegFormer": 3}
     rng = np.random.default_rng(seed_map.get(model_name, 0) + (h + w))
 
-    # 0 = Background (clean tissue)
+    # 0 = Normal Tissue (mesh artifact)
     mask = np.zeros((h, w), dtype=np.uint8)
     yy, xx = np.ogrid[:h, :w]
 
-    # Benhot 3-5 artifacts random fe el patch aashan el demo yeban 7a2eeqy
     num_artifacts = int(rng.integers(3, 6))
     for _ in range(num_artifacts):
-        class_id = int(rng.integers(1, len(DEFAULT_CLASS_NAMES)))
+        class_id = int(rng.choice(ARTIFACT_CLASS_IDS))
         cy = int(rng.integers(int(h * 0.1), int(h * 0.9)))
         cx = int(rng.integers(int(w * 0.1), int(w * 0.9)))
         ry = int(rng.integers(max(10, h // 12), max(15, h // 5)))
@@ -479,12 +486,11 @@ def generate_dummy_mask(image_np: np.ndarray, model_name: str) -> np.ndarray:
 
 
 def blend_overlay(image_np: np.ndarray, color_mask: np.ndarray, mask: np.ndarray, alpha: float) -> np.ndarray:
-    """Bendmeg el color mask fo2 el sora el asliya (el Background byefdal shaffaf)."""
+    """Bendmeg el color mask fo2 el sora. El artifacts bas betetlawen; Normal Tissue w Background shaffafeen."""
     overlay = image_np.astype(np.float32).copy()
-    fg = mask != 0
+    fg = np.isin(mask, ARTIFACT_CLASS_IDS)
     overlay[fg] = (1.0 - alpha) * overlay[fg] + alpha * color_mask[fg].astype(np.float32)
     return np.clip(overlay, 0, 255).astype(np.uint8)
-
 
 def image_to_bytes(image_np: np.ndarray) -> bytes:
     """Benhawel el image array le PNG bytes aashan zorar el download."""
@@ -492,6 +498,28 @@ def image_to_bytes(image_np: np.ndarray) -> bytes:
     Image.fromarray(image_np).save(buf, format="PNG")
     return buf.getvalue()
 
+
+# =====================================================================
+# Rabt el model el 7a2i (law fe checkpoint mtdarrab fe checkpoints/)
+# =====================================================================
+CHECKPOINT_DIR = ROOT_DIR / "checkpoints"
+MODEL_PREFIX = {"U-Net": "unet", "DeepLabV3+": "deeplab", "SegFormer": "segformer"}
+DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
+
+
+def find_checkpoint(model_name: str):
+    """Bydawar 3ala {model}_{loss}_best.pth (el DRYRUN_* mesh bey-match). Law fe aktar men wa7ed bya5od el agdad."""
+    prefix = MODEL_PREFIX.get(model_name)
+    if prefix is None or not CHECKPOINT_DIR.exists():
+        return None
+    hits = list(CHECKPOINT_DIR.glob(f"{prefix}_*_best.pth"))
+    return max(hits, key=lambda p: p.stat().st_mtime) if hits else None
+
+
+@st.cache_resource(show_spinner="Loading model weights...")
+def get_model(ckpt_path: str):
+    """Bey-load el model marra wa7da bas w Streamlit by-cache-o."""
+    return load_model_from_checkpoint(ckpt_path, device=DEVICE)
 
 # =====================================================================
 # UI helpers (presentation bas — mabtghayyarsh ay logic)
@@ -543,14 +571,28 @@ qc_threshold = st.sidebar.slider(
     step=1,
 )
 
+ckpt_path = find_checkpoint(selected_model)
+
 with st.sidebar:
-    render_html(
-        """
-        <div class="pq-divider"></div>
-        <div class="pq-chip"><span class="pq-dot amber"></span><span>Dummy Mode</span></div>
-        <div class="pq-chip-note">Using dummy predictions until trained <code>.pth</code> weights are connected.</div>
-        """
-    )
+    if ckpt_path is not None:
+        render_html(
+            f"""
+            <div class="pq-divider"></div>
+            <div class="pq-chip" style="border-color:var(--pq-pass);color:var(--pq-pass);">
+              <span class="pq-dot"></span><span>Live Model</span>
+            </div>
+            <div class="pq-chip-note">Weights: <code>{html.escape(ckpt_path.name)}</code> ({DEVICE})</div>
+            """
+        )
+    else:
+        render_html(
+            f"""
+            <div class="pq-divider"></div>
+            <div class="pq-chip"><span class="pq-dot amber"></span><span>Dummy Mode</span></div>
+            <div class="pq-chip-note">No trained <code>{MODEL_PREFIX[selected_model]}_*_best.pth</code> in
+            <code>checkpoints/</code> yet — using dummy predictions.</div>
+            """
+        )
 
 # --- Main Header ---
 render_html(
@@ -583,14 +625,26 @@ else:
     image = Image.open(uploaded_file).convert("RGB")
     image_np = np.array(image)
 
-    # Prediction (dummy mo2aqatan)
-    pred_mask = generate_dummy_mask(image_np, selected_model)
+    # Prediction: el model el 7a2i law fe checkpoint, w ella dummy
+    mode_tag = "DUMMY"
+    pred_mask = None
+    if ckpt_path is not None:
+        try:
+            model, cfg = get_model(str(ckpt_path))
+            with st.spinner("Running segmentation..."):
+                pred_mask = predict_mask(model, image_np, image_size=cfg["data"]["image_size"], device=DEVICE)
+            mode_tag = "LIVE"
+        except Exception as e:  # checkpoint bayez aw mesh mtaba2 lel code: nerga3 lel dummy w nwarri el error
+            st.error(f"Could not run {ckpt_path.name}: {e}. Falling back to dummy predictions.")
+    if pred_mask is None:
+        pred_mask = generate_dummy_mask(image_np, selected_model)
+
     color_mask = mask_to_color(pred_mask, DEFAULT_CLASS_COLORS)
     overlay_np = blend_overlay(image_np, color_mask, pred_mask, alpha)
 
-    # Hesab nesbet kol class fe el sora
+    # El artifact % = el artifact classes bas (1..5); Normal Tissue w Background mesh artifacts
     total_pixels = pred_mask.size
-    artifact_pixels = int(np.sum(pred_mask != 0))
+    artifact_pixels = int(np.isin(pred_mask, ARTIFACT_CLASS_IDS).sum())
     artifact_pct = (artifact_pixels / total_pixels) * 100.0
 
     # --- QC Gatekeeper Verdict ---
@@ -619,7 +673,7 @@ else:
         <div class="pq-verdict {verdict_cls} pq-reveal">
           <div class="pq-verdict-head">
             <div class="left"><span class="pq-dot {dot_cls}"></span><span>Diagnostic // {status_word}</span></div>
-            <span>{model_safe}</span>
+                       <span>{model_safe} · {mode_tag}</span>
           </div>
           <div class="pq-verdict-body">
             <div class="pq-badge">{badge}</div>
@@ -687,6 +741,7 @@ else:
                 <span class="pq-swatch" style="background:{hex_color};"></span>
                 <span class="pq-stat-name">{html.escape(str(name))}</span>
               </div>
+              <div class="pq-chip-note" style="margin:0 0 0.4rem 0;">{"artifact" if i in ARTIFACT_CLASS_IDS else "not counted in QC"}</div>
               <div class="pq-stat-pct" style="color:{hex_color};">{pct:.1f}%</div>
               <div class="pq-bar">
                 <div class="pq-bar-fill" style="width:{bar_width:.2f}%;
