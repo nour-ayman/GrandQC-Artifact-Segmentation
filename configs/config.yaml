@@ -26,7 +26,9 @@ train:
   batch_size: 8
   lr: 0.0003
   weight_decay: 0.0001
-  loss: ce                   # ce (default). Member 3 can add dice / focal in losses.py
+  loss: ce                   # ce | wce | focal | dice | ce_dice
+  class_weights: [0.237, 1.073, 2.273, 0.0, 0.717, 0.699, 0.0]   # le wce bas (1/sqrt freq men el EDA)
+  augment: basic             # basic (flips + rot90) | strong (src/augmentations.py)
   use_amp: true              # mixed precision (faster on Colab T4)
   seed: 42
   early_stop_patience: 8     # stop if val mIoU doesn't improve for N epochs (0 = off)
@@ -37,3 +39,8 @@ model:
   unet:
     base_channels: 32        # 64 = classic U-Net (needs more VRAM)
     bilinear: true
+  deeplab:
+    pretrained: true         # ImageNet ResNet-50
+  segformer:
+    pretrained: true         # ImageNet MiT-B1
+    lr: 0.0001               # transformer pretrained: lr a2al men el CNNs

@@ -182,7 +182,11 @@ def get_loaders(cfg, dry_run, data_root):
     try:
         from src.dataset import get_dataloaders        # Member 1's version
         cfg["data"]["root"] = data_root                # so --data-root (e.g. Drive) reaches Member 1's loader too
-        loaders = get_dataloaders(cfg)
+        transform = None
+        if cfg["train"].get("augment", "basic") != "basic":
+            from src.augmentations import build_transform  # Member 3
+            transform = build_transform(cfg)
+        loaders = get_dataloaders(cfg, train_transform=transform)
         print("Using Member 1's src/dataset.py")
         return loaders[0], loaders[1]
     except ImportError as e:
@@ -409,6 +413,8 @@ def train(cfg, dry_run=False, resume=None, save_dir=None, data_root=None):
     set_seed(t["seed"])
 
     run_name = f"{t['model']}_{t['loss']}"
+    if t.get("augment", "basic") != "basic":
+        run_name += f"_{t['augment']}"
     if dry_run:
         run_name = f"DRYRUN_{run_name}"
         print("=" * 72)
@@ -438,7 +444,9 @@ def train(cfg, dry_run=False, resume=None, save_dir=None, data_root=None):
     criterion = build_loss(cfg)
     if isinstance(criterion, nn.Module):
         criterion = criterion.to(device)
-    optimizer = torch.optim.AdamW(model.parameters(), lr=t["lr"], weight_decay=t["weight_decay"])
+    lr = (cfg["model"].get(t["model"]) or {}).get("lr", t["lr"])      # model.<name>.lr (law mawgood) bey8alleb train.lr
+    print(f"Loss: {t['loss']} | augment: {t.get('augment', 'basic')} | lr: {lr}")
+    optimizer = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=t["weight_decay"])
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=epochs)
     scaler = torch.amp.GradScaler("cuda", enabled=use_amp)
 
