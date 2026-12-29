@@ -1,0 +1,117 @@
+{
+  "per_class_iou": {
+    "Normal Tissue": 0.9710473659589645,
+    "Fold": 0.7662387567667773,
+    "Darkspot & Foreign Object": 0.6929756926958308,
+    "Pen Marking": NaN,
+    "Edge & Air Bubble": 0.9279046698614474,
+    "Out of Focus": 0.8190767785866595,
+    "Background": NaN
+  },
+  "per_class_dice": {
+    "Normal Tissue": 0.9853110409515962,
+    "Fold": 0.8676502583030514,
+    "Darkspot & Foreign Object": 0.8186481302544426,
+    "Pen Marking": NaN,
+    "Edge & Air Bubble": 0.9626043075336636,
+    "Out of Focus": 0.9005411846585664,
+    "Background": NaN
+  },
+  "per_class_precision": {
+    "Normal Tissue": 0.9808127683192475,
+    "Fold": 0.8622151315669258,
+    "Darkspot & Foreign Object": 0.9027976516449674,
+    "Pen Marking": NaN,
+    "Edge & Air Bubble": 0.947537840551686,
+    "Out of Focus": 0.9566410291142764,
+    "Background": NaN
+  },
+  "per_class_recall": {
+    "Normal Tissue": 0.9898507642778848,
+    "Fold": 0.8731543423035184,
+    "Darkspot & Foreign Object": 0.7488481954349505,
+    "Pen Marking": NaN,
+    "Edge & Air Bubble": 0.978157649359745,
+    "Out of Focus": 0.8506565382462823,
+    "Background": NaN
+  },
+  "present_classes": [
+    "Normal Tissue",
+    "Fold",
+    "Darkspot & Foreign Object",
+    "Edge & Air Bubble",
+    "Out of Focus"
+  ],
+  "mIoU": 0.835448652773936,
+  "foreground_mIoU": 0.8015489744776788,
+  "artifact_mIoU": 0.8015489744776788,
+  "fwIoU": 0.9463374307244719,
+  "mean_dice": 0.906950984340264,
+  "pixel_accuracy": 0.9718366928966561,
+  "confusion_matrix": [
+    [
+      264546858,
+      1152899,
+      172741,
+      0,
+      657225,
+      729613,
+      0
+    ],
+    [
+      1433429,
+      10663944,
+      1644,
+      0,
+      38807,
+      75302,
+      0
+    ],
+    [
+      521712,
+      69926,
+      1839768,
+      0,
+      22873,
+      2518,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      223594,
+      55148,
+      3132,
+      0,
+      22120016,
+      212068,
+      0
+    ],
+    [
+      2996485,
+      426161,
+      20567,
+      0,
+      505810,
+      22493534,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  ],
+  "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU"
+}
