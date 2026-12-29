@@ -1,0 +1,86 @@
+[
+ {
+  "id": "slide_01",
+  "organ": "Colon",
+  "hard": false,
+  "expert": true,
+  "expert_artifact": 18.5
+ },
+ {
+  "id": "slide_02",
+  "organ": "Prostate",
+  "hard": false,
+  "expert": false,
+  "expert_artifact": 0.6
+ },
+ {
+  "id": "slide_03",
+  "organ": "Colon",
+  "hard": false,
+  "expert": true,
+  "expert_artifact": 7.0
+ },
+ {
+  "id": "slide_04",
+  "organ": "Prostate",
+  "hard": false,
+  "expert": true,
+  "expert_artifact": 7.3
+ },
+ {
+  "id": "slide_05",
+  "organ": "Colon",
+  "hard": false,
+  "expert": true,
+  "expert_artifact": 100.0
+ },
+ {
+  "id": "slide_06",
+  "organ": "Colon",
+  "hard": false,
+  "expert": false,
+  "expert_artifact": 77.3
+ },
+ {
+  "id": "slide_07",
+  "organ": "Kidney",
+  "hard": false,
+  "expert": false,
+  "expert_artifact": 0.0
+ },
+ {
+  "id": "slide_08",
+  "organ": "Kidney",
+  "hard": false,
+  "expert": false,
+  "expert_artifact": 79.8
+ },
+ {
+  "id": "slide_09",
+  "organ": "Kidney",
+  "hard": true,
+  "expert": true,
+  "expert_artifact": 62.8
+ },
+ {
+  "id": "slide_10",
+  "organ": "Prostate",
+  "hard": true,
+  "expert": true,
+  "expert_artifact": 10.0
+ },
+ {
+  "id": "slide_11",
+  "organ": "Breast",
+  "hard": true,
+  "expert": true,
+  "expert_artifact": 96.2
+ },
+ {
+  "id": "slide_12",
+  "organ": "Prostate",
+  "hard": true,
+  "expert": true,
+  "expert_artifact": 18.9
+ }
+]

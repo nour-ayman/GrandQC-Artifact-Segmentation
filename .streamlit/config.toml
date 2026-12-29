@@ -1,0 +1,10 @@
+# theme sabet, aashan el demo yeb'a nafs el shakl aala ay gehaz (light aw dark mode)
+[theme]
+base = "dark"
+primaryColor = "#ffb703"
+backgroundColor = "#141024"
+secondaryBackgroundColor = "#2a2250"
+textColor = "#ece9ff"
+
+[browser]
+gatherUsageStats = false
