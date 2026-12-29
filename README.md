@@ -2,7 +2,59 @@
 
 University course project for **Deep Learning for Computer Vision** — building a multi-class semantic segmentation pipeline for Quality Control (QC) in digital pathology using the **[GrandQC](https://zenodo.org/records/14039591)** dataset.
 
-Our model acts as a gatekeeper before downstream diagnostic models (e.g., cancer detection) by segmenting artifacts such as tissue folds, air bubbles, ink/pen marks, out-of-focus regions, and foreign objects.
+Our model acts as a gatekeeper before downstream diagnostic models (e.g., cancer detection) by segmenting artifacts such as tissue folds, air bubbles, out-of-focus regions, dark spots and foreign objects.
+
+---
+
+## Results
+
+All three models use the same splits, loss, augmentations and training budget. Test set: 2,181 patches from 42 slides that were never used in training.
+
+| | U-Net | DeepLabV3+ | SegFormer-B1 |
+| :--- | ---: | ---: | ---: |
+| **Test mIoU** | 0.835 | 0.866 | **0.892** |
+| Mean Dice | 0.907 | 0.926 | **0.941** |
+| Fold (IoU) | 0.766 | 0.868 | **0.920** |
+| Darkspot & Foreign Object (IoU) | 0.693 | 0.741 | **0.757** |
+| Edge & Air Bubble (IoU) | 0.928 | 0.940 | **0.953** |
+| Out of Focus (IoU) | 0.819 | 0.807 | **0.854** |
+| PASS / REJECT accuracy | 96.5% | 96.8% | **97.4%** |
+| Parameters | **3.4M** | 26.7M | 13.7M |
+| Images / second (T4, batch 8) | 88 | 95 | **127** |
+
+**Limitations**
+- The MPP20 version of the dataset has no Pen Marking or Background labels, so mIoU covers 5 classes and the models cannot detect pen marks.
+- U-Net was trained from scratch; DeepLabV3+ and SegFormer started from ImageNet weights.
+- Splits are by slide. Slide names do not contain a case ID, so slides from the same case may appear in different splits.
+- Each model was trained once (one seed).
+
+---
+
+## Demo: Wezzoscope
+
+Pick a slide, the three models check it, and Dr. Wezza decides PASS or REJECT.
+
+```bash
+uv sync
+uv run streamlit run app/demo.py
+```
+
+It opens at http://localhost:8501. No GPU or dataset needed.
+
+- **Without model weights** it uses saved predictions for the 12 slides (the page shows `SAVED`).
+- **To run the models live**, put `unet_ce_best.pth`, `deeplab_ce_best.pth` and `segformer_ce_best.pth` in a `checkpoints/` folder in the project root (the page shows `LIVE`).
+
+---
+
+## Notebooks
+
+| Notebook | Content |
+| :--- | :--- |
+| `01_eda.ipynb` | Data exploration, class imbalance, splits, preprocessing |
+| `02_unet.ipynb` | U-Net, metrics, training loop, results |
+| `03_deeplab.ipynb` | DeepLabV3+, losses, augmentations, results |
+| `04_segformer.ipynb` | SegFormer, post-processing, speed benchmark, results |
+| `05_comparison.ipynb` | Model comparison, error analysis, PASS / REJECT evaluation |
 
 ---
 
@@ -10,30 +62,26 @@ Our model acts as a gatekeeper before downstream diagnostic models (e.g., cancer
 
 ```text
 GrandQC-Artifact-Segmentation/
-├── configs/
-│   └── config.yaml          # Shared hyperparameters (image size, lr, batch size, classes)
-├── data/                    # Dataset (gitignored — do NOT push raw images to GitHub)
-│   └── splits/              # Fixed train.csv, val.csv, test.csv used by everyone
-├── notebooks/
-│   └── 01_eda.ipynb         # Member 1: EDA & class distribution
-├── src/
-│   ├── dataset.py           # Member 1: PyTorch Dataset & DataLoader
-│   ├── train.py             # Member 2: Shared training & validation loop
-│   ├── losses.py            # Member 3: CE, Dice, Focal losses
-│   ├── augmentations.py     # Member 3: Pathology-safe augmentations
-│   ├── models/
-│   │   ├── unet.py          # Member 2: Baseline U-Net
-│   │   ├── deeplab.py       # Member 3: DeepLabV3+
-│   │   └── segformer.py     # Member 4: SegFormer
-│   ├── postprocess.py       # Member 4: TTA / morphological post-processing
-│   └── evaluate.py          # Member 5: Per-class IoU, Dice Score, Confusion Matrix
 ├── app/
-│   └── demo.py              # Member 5: Gradio / Streamlit Demo
-├── pyproject.toml           # Project metadata & dependencies (managed by uv)
-├── uv.lock                  # Exact locked dependency versions (do NOT delete)
-├── .python-version          # Pinned Python version for uv
-├── .gitignore
-└── README.md
+│   ├── demo.py              # Member 5: Wezzoscope demo (Streamlit)
+│   ├── assets/              # Dr. Wezza sprites and fonts
+│   └── gallery/             # 12 test slides with saved predictions
+├── configs/config.yaml      # Shared hyperparameters
+├── data/splits/             # Fixed train.csv, val.csv, test.csv used by everyone
+├── notebooks/               # 01 to 05, one per member
+├── results/                 # Training logs, test metrics and analysis files
+├── src/
+│   ├── dataset.py           # Member 1: Dataset, splits & DataLoaders
+│   ├── train.py             # Member 2: Shared training & validation loop
+│   ├── losses.py            # Member 3: CE, weighted CE, Focal, Dice
+│   ├── augmentations.py     # Member 3: Pathology-safe augmentations
+│   ├── models/              # unet.py, deeplab.py, segformer.py
+│   ├── postprocess.py       # Member 4: TTA & small-region removal
+│   ├── evaluate.py          # Member 5: IoU, Dice, confusion matrix, plots
+│   ├── analyze.py           # Member 5: Final test-set analysis
+│   └── report.py            # Helpers used by the notebooks
+├── pyproject.toml
+└── uv.lock
 ```
 
 > **Note:** The raw GrandQC dataset is large, so `data/` is ignored in `.gitignore`. Download it locally or mount it via Google Drive/Colab. Only keep the fixed split files inside `data/splits/`.
@@ -79,12 +127,12 @@ This project uses **[uv](https://docs.astral.sh/uv/)** for fast Python environme
 
 **Windows (PowerShell):**
 ```powershell
-powershell -ExecutionPolicy ByPass -c "irm [https://astral.sh/uv/install.ps1](https://astral.sh/uv/install.ps1) | iex"
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
 ```
 
 **macOS / Linux:**
 ```bash
-curl -LsSf [https://astral.sh/uv/install.sh](https://astral.sh/uv/install.sh) | sh
+curl -LsSf https://astral.sh/uv/install.sh | sh
 ```
 
 ### 2. Clone the Repository
