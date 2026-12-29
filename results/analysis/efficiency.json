@@ -1,0 +1,21 @@
+{
+  "unet_ce": {
+    "params_m": 3.350471,
+    "latency_ms": 11.195445960000825,
+    "vram_mb": 263.291392,
+    "images_per_s": 88.13928398264063
+  },
+  "deeplab_ce": {
+    "params_m": 26.692279,
+    "latency_ms": 13.032667319999973,
+    "vram_mb": 248.677888,
+    "images_per_s": 95.21328805064407
+  },
+  "segformer_ce": {
+    "params_m": 13.679047,
+    "latency_ms": 13.623567729999877,
+    "vram_mb": 281.729024,
+    "images_per_s": 127.12560131259548
+  },
+  "device": "Tesla T4"
+}
