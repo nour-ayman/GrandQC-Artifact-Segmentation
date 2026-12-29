@@ -1,0 +1,117 @@
+{
+  "per_class_iou": {
+    "Normal Tissue": 0.9738298981731842,
+    "Fold": 0.8682574858163662,
+    "Darkspot & Foreign Object": 0.7412671208032943,
+    "Pen Marking": NaN,
+    "Edge & Air Bubble": 0.9395084702994592,
+    "Out of Focus": 0.8066487958449877,
+    "Background": NaN
+  },
+  "per_class_dice": {
+    "Normal Tissue": 0.9867414604211656,
+    "Fold": 0.9294837487959714,
+    "Darkspot & Foreign Object": 0.851411149900226,
+    "Pen Marking": NaN,
+    "Edge & Air Bubble": 0.9688108968705865,
+    "Out of Focus": 0.8929779796717048,
+    "Background": NaN
+  },
+  "per_class_precision": {
+    "Normal Tissue": 0.9797581959084619,
+    "Fold": 0.9339076447981127,
+    "Darkspot & Foreign Object": 0.8960177319459678,
+    "Pen Marking": NaN,
+    "Edge & Air Bubble": 0.9561744568550864,
+    "Out of Focus": 0.9747861316475045,
+    "Background": NaN
+  },
+  "per_class_recall": {
+    "Normal Tissue": 0.993824986529189,
+    "Fold": 0.9251015669534565,
+    "Darkspot & Foreign Object": 0.8110352625796922,
+    "Pen Marking": NaN,
+    "Edge & Air Bubble": 0.9817858068012685,
+    "Out of Focus": 0.8238380274645906,
+    "Background": NaN
+  },
+  "present_classes": [
+    "Normal Tissue",
+    "Fold",
+    "Darkspot & Foreign Object",
+    "Edge & Air Bubble",
+    "Out of Focus"
+  ],
+  "mIoU": 0.8659023541874582,
+  "foreground_mIoU": 0.8389204681910268,
+  "artifact_mIoU": 0.8389204681910268,
+  "fwIoU": 0.952507024447305,
+  "mean_dice": 0.925885047131931,
+  "pixel_accuracy": 0.9755294920923097,
+  "confusion_matrix": [
+    [
+      265609006,
+      738488,
+      194647,
+      0,
+      260285,
+      456910,
+      0
+    ],
+    [
+      878761,
+      11298382,
+      1164,
+      0,
+      6076,
+      28743,
+      0
+    ],
+    [
+      435210,
+      23510,
+      1992549,
+      0,
+      4608,
+      920,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      313869,
+      12036,
+      9087,
+      0,
+      22202063,
+      76903,
+      0
+    ],
+    [
+      3859642,
+      25549,
+      26336,
+      0,
+      746646,
+      21784384,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  ],
+  "gpu": "NVIDIA L4"
+}
