@@ -252,6 +252,9 @@ def load_model_from_checkpoint(ckpt_path: str, device="cpu") -> Tuple[torch.nn.M
     if ck.get("dry_run"):
         warnings.warn(f"{ckpt_path} comes from a DRY RUN (fake data): its predictions are meaningless.")
     cfg = ck["config"]
+    for section in cfg["model"].values():            # el weights gaya men el checkpoint, mesh lazem nenazel ImageNet tany
+        if "pretrained" in section:
+            section["pretrained"] = False
     model = build_model(cfg)
     model.load_state_dict(ck["model"])
     model.to(device).eval()
