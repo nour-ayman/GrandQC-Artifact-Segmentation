@@ -5,10 +5,10 @@ data:
   splits_dir: data/splits    # train.csv, val.csv, test.csv (fixed, made by Member 1)
   image_size: 512            # GrandQC patches are 512x512
   num_workers: 2
-  mask_offset: 0             # set to 1 if the raw masks hold 1..7 instead of 0..6 (check: python src/train.py --check-masks)
+  mask_offset: 1             # raw GrandQC masks: 0 = not annotated (-> ignore_index), 1..7 = classes (-> 0..6)
 
 # GrandQC artifact segmentation classes (7).
-# NOTE: confirm the exact order with Member 1's dataset.py / EDA, then keep it fixed.
+# Order = official GrandQC labels 1..7 (Zenodo record 14039591), shifted to 0..6 by data.mask_offset.
 num_classes: 7
 class_names:
   - Normal Tissue
