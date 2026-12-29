@@ -294,9 +294,10 @@ class SegMetrics:
         iou = tp / (tp + fp + fn).clamp(min=1)
         dice = 2 * tp / (2 * tp + fp + fn).clamp(min=1)
         present = cm.sum(1) > 0
+        iou_pc = iou.clone(); iou_pc[~present] = float("nan")   # class mesh mawgooda fel GT = "n/a" mesh 0
         return {"pixel_acc": (tp.sum() / cm.sum().clamp(min=1)).item(),
                 "miou": iou[present].mean().item(), "mdice": dice[present].mean().item(),
-                "iou_per_class": iou.tolist()}
+                "iou_per_class": iou_pc.tolist()}
 
 
 def train_one_epoch(model, loader, criterion, optimizer, scaler, use_amp, log_every, device):
@@ -343,6 +344,22 @@ def load_ckpt(path, device):
         return torch.load(path, map_location=device)
 
 
+def pick_examples(loader, cfg, min_area=0.05):
+    """Bey5tar patch wa7da le kol artifact class (law akhadna awel batch bas, ghaleban kollo Normal Tissue)."""
+    from src.evaluate import ARTIFACT_CLASS_IDS
+    found, first = {}, None
+    for x, y in loader:
+        first = first or (x[0], y[0])
+        for c in ARTIFACT_CLASS_IDS:
+            area = (y == c).float().mean((1, 2))
+            if c not in found and area.max() >= min_area:
+                found[c] = (x[area.argmax()], y[area.argmax()])
+        if len(found) == len(ARTIFACT_CLASS_IDS):
+            break
+    chosen = [found[c] for c in sorted(found)] or [first]
+    return torch.stack([c[0] for c in chosen]), torch.stack([c[1] for c in chosen])
+
+
 def save_plots(hist, best_iou_pc, cfg, model, val_loader, device, prefix, dry_run):
     import matplotlib
     matplotlib.use("Agg")
@@ -358,24 +375,28 @@ def save_plots(hist, best_iou_pc, cfg, model, val_loader, device, prefix, dry_ru
 
     if best_iou_pc is not None:
         plt.figure(figsize=(9, 4))
-        plt.bar(cfg["class_names"], best_iou_pc)
+        bars = plt.bar(cfg["class_names"], np.nan_to_num(best_iou_pc))
+        plt.bar_label(bars, labels=["n/a" if v != v else f"{v:.2f}" for v in best_iou_pc]); plt.ylim(0, 1.05)
         plt.xticks(rotation=45, ha="right"); plt.ylabel("IoU"); plt.title("Per-class IoU (best epoch, validation)" + tag)
         plt.tight_layout(); plt.savefig(f"{prefix}_iou.png", dpi=120); plt.close()
 
     # visual check: image / ground truth / prediction (best weights are already loaded in `model`)
+    from src.evaluate import mask_to_color
     model.eval()
-    x, y = next(iter(val_loader))
+    x, y = pick_examples(val_loader, cfg)
     with torch.no_grad():
-        pred = model(x.to(device)).argmax(1).cpu()
-    k = min(3, x.size(0))
-    fig, ax = plt.subplots(k, 3, figsize=(10, 3.3 * k), squeeze=False)
-    for i in range(k):
+        pred = torch.cat([model(xi[None].to(device)).argmax(1).cpu() for xi in x])
+    fig, ax = plt.subplots(len(x), 3, figsize=(10, 3.3 * len(x)), squeeze=False)
+    for i in range(len(x)):
         img = x[i] * IMAGENET_STD + IMAGENET_MEAN
         ax[i, 0].imshow(img.permute(1, 2, 0).clamp(0, 1)); ax[i, 0].set_title("Image")
-        ax[i, 1].imshow(y[i], vmin=0, vmax=cfg["num_classes"] - 1, cmap="tab10"); ax[i, 1].set_title("Ground truth")
-        ax[i, 2].imshow(pred[i], vmin=0, vmax=cfg["num_classes"] - 1, cmap="tab10"); ax[i, 2].set_title("Prediction" + tag)
+        ax[i, 1].imshow(mask_to_color(y[i].numpy())); ax[i, 1].set_title("Ground truth (black = unlabeled)")
+        ax[i, 2].imshow(mask_to_color(pred[i].numpy())); ax[i, 2].set_title("Prediction" + tag)
         for a in ax[i]: a.axis("off")
-    plt.tight_layout(); plt.savefig(f"{prefix}_preds.png", dpi=120); plt.close()
+    ids = [c for c in range(cfg["num_classes"]) if (y == c).any() or (pred == c).any()]
+    handles = [plt.Rectangle((0, 0), 1, 1, color=mask_to_color(np.array([[c]]))[0, 0] / 255.0) for c in ids]
+    fig.legend(handles, [cfg["class_names"][c] for c in ids], loc="lower center", ncol=4, frameon=False)
+    fig.tight_layout(rect=[0, 0.12 / len(x), 1, 1]); plt.savefig(f"{prefix}_preds.png", dpi=120); plt.close()
 
 
 # --------------------------------------------------------------------------------------
@@ -458,6 +479,7 @@ def train(cfg, dry_run=False, resume=None, save_dir=None, data_root=None):
             save_ckpt(best_path, {"model": model.state_dict(), "epoch": epoch, "miou": best_miou,
                                   "iou_per_class": best_iou_pc, "config": cfg, "dry_run": dry_run})
             print(f" saved best model (mIoU {best_miou:.4f}) -> {best_path.name}")
+            print("   IoU: " + " | ".join(f"{n} {v:.3f}" for n, v in zip(cfg["class_names"], best_iou_pc) if v == v))
         else:
             bad += 1
         # full training state, overwritten every epoch: this is what --resume continues from
